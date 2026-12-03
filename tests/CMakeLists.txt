@@ -6,7 +6,7 @@ target_include_directories(edmCompare
 )
 
 add_library(TestUtils SHARED src/EDM4hep2LCIOUtilities.cc)
-target_link_libraries(TestUtils PUBLIC EDM4HEP::edm4hep LCIO::lcio)
+target_link_libraries(TestUtils PUBLIC EDM4HEP::edm4hep EDM4HEP::utils LCIO::lcio)
 target_include_directories(TestUtils PUBLIC ${LCIO_INCLUDE_DIRS})
 
 add_executable(compare-contents compare_contents.cpp)
