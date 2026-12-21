@@ -235,6 +235,7 @@ edm4hep::RecDqdxCollection createDqDxColl(const edm4hep::TrackCollection& tracks
     auto& dqdx = elem.getDQdx();
     dqdx.value = i;
     dqdx.error = i / std::sqrt(i + 1);
+    i++;
   }
 
   return dqdxColl;
