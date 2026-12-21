@@ -5,6 +5,7 @@
 #include "EDM4hep2LCIOUtilities.h"
 
 #include <iostream>
+#include <ranges>
 
 #define REQUIRE_SAME(expected, actual, msg)                                                                            \
   {                                                                                                                    \
@@ -46,8 +47,7 @@ bool compare(const edm4hep::VertexRecoParticleLinkCollection& origColl,
 template <typename LinkCollT>
 bool compare(const LinkCollT& origColl, const LinkCollT& roundtripColl) {
   REQUIRE_SAME(origColl.size(), roundtripColl.size(), "collection sizes");
-  for (size_t i = 0; i < origColl.size(); ++i) {
-    const auto origLink = origColl[i];
+  for (const auto [i, origLink] : std::views::enumerate(origColl)) {
     const auto link = roundtripColl[i];
 
     REQUIRE_SAME(origLink.getWeight(), link.getWeight(), "weight in link " << i);

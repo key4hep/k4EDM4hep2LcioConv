@@ -4,6 +4,8 @@
 
 #include "TMath.h"
 
+#include <ranges>
+
 namespace LCIO2EDM4hepConv {
 
 edm4hep::TrackState convertTrackState(const EVENT::TrackState* trackState) {
@@ -53,13 +55,11 @@ std::unique_ptr<edm4hep::EventHeaderCollection> createEventHeader(const EVENT::L
 }
 
 std::vector<edm4hep::utils::ParticleIDMeta> getPIDMetaInfo(const EVENT::LCCollection* recoColl) {
-  std::vector<edm4hep::utils::ParticleIDMeta> pidInfos{};
-  auto pidHandler = UTIL::PIDHandler(recoColl);
-  for (const auto id : pidHandler.getAlgorithmIDs()) {
-    pidInfos.emplace_back(pidHandler.getAlgorithmName(id), id, pidHandler.getParameterNames(id));
-  }
-
-  return pidInfos;
+  const auto pidHandler = UTIL::PIDHandler(recoColl);
+  return pidHandler.getAlgorithmIDs() | std::views::transform([&pidHandler](const auto id) {
+           return edm4hep::utils::ParticleIDMeta{pidHandler.getAlgorithmName(id), id, pidHandler.getParameterNames(id)};
+         }) |
+         std::ranges::to<std::vector>();
 }
 
 podio::Frame convertEvent(EVENT::LCEvent* evt, const std::vector<std::pair<std::string, std::string>>& collsToConvert) {
@@ -69,13 +69,9 @@ podio::Frame convertEvent(EVENT::LCEvent* evt, const std::vector<std::pair<std::
 
   const auto collNames = [&collsToConvert, &evt]() {
     if (collsToConvert.empty()) {
-      const auto evtColls = evt->getCollectionNames();
-      std::vector<std::pair<std::string, std::string>> resCollNames{};
-      resCollNames.reserve(evtColls->size());
-      for (const auto& name : *evtColls) {
-        resCollNames.emplace_back(name, name);
-      }
-      return resCollNames;
+      return *evt->getCollectionNames() |
+             std::views::transform([](const auto& name) { return std::pair{name, name}; }) |
+             std::ranges::to<std::vector>();
     }
     return collsToConvert;
   }();

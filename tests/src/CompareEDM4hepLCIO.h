@@ -234,7 +234,7 @@ bool compareVertexRecoLink(const EVENT::Vertex* lcioVtx, const edm4hep::VertexRe
   if (type == #collType) {                                                                                             \
     auto& edmcoll = edmEvent.get<collType>(name);                                                                      \
     if (!compare(lcioColl, edmcoll, objectMapping)) {                                                                  \
-      std::cerr << "in collection: " << name << std::endl;                                                             \
+      std::println(std::cerr, "in collection: {}", name);                                                              \
       return 1;                                                                                                        \
     }                                                                                                                  \
   }
@@ -243,7 +243,7 @@ bool compareVertexRecoLink(const EVENT::Vertex* lcioVtx, const edm4hep::VertexRe
   if (type == "podio::LinkCollection<" #fromType "," #toType ">") {                                                    \
     auto& edmcoll = edmEvent.get<podio::LinkCollection<fromType, toType>>(name);                                       \
     if (!compare(lcioColl, edmcoll, objectMapping)) {                                                                  \
-      std::cerr << "in collection: " << name << std::endl;                                                             \
+      std::println(std::cerr, "in collection: {}", name);                                                              \
       return 1;                                                                                                        \
     }                                                                                                                  \
   }

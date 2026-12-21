@@ -20,6 +20,7 @@
 #include <array>
 #include <cmath>
 #include <iostream>
+#include <ranges>
 #include <vector>
 
 template <typename T>
@@ -153,8 +154,8 @@ inline bool compareRelation(const LcioT* lcioElem, const EDM4hepT& edm4hepElem, 
   if ((lcioElem == nullptr && edm4hepElem.isAvailable()) || (lcioElem != nullptr && !edm4hepElem.isAvailable())) {
     if (!msg.empty()) {
       const auto emptyOrNot = [](const bool b) { return b ? "not empty" : "empty"; };
-      std::cerr << msg << " LCIO element is " << emptyOrNot(lcioElem) << " but edm4hep element is "
-                << emptyOrNot(edm4hepElem.isAvailable()) << std::endl;
+      std::println(std::cerr, "{} LCIO element is {} but edm4hep element is {}", msg, emptyOrNot(lcioElem),
+                   emptyOrNot(edm4hepElem.isAvailable()));
     }
     return false;
   }
@@ -196,16 +197,15 @@ inline bool compareRelation(const std::vector<LcioT*>& lcioRange, const podio::R
     const auto nonNullLcio =
         std::count_if(lcioRange.begin(), lcioRange.end(), [](const auto e) { return e != nullptr; });
     if ((unsigned)nonNullLcio != edm4hepRange.size()) {
-      std::cerr << msg
-                << " different sizes (even after taking null values into account): (expected: " << edm4hepRange.size()
-                << " actual: " << lcioRange.size() << " | " << nonNullLcio << " cleaned)" << std::endl;
+      std::println(std::cerr,
+                   "{} different sizes (even after taking null values into account): (expected: {} actual: {} | {} "
+                   "cleaned)",
+                   msg, edm4hepRange.size(), lcioRange.size(), nonNullLcio);
       return false;
     }
   }
 
-  for (size_t i = 0; i < edm4hepRange.size(); ++i) {
-    const auto lcioElem = lcioRange[i];
-    const auto edm4hepElem = edm4hepRange[i];
+  for (const auto& [lcioElem, edm4hepElem] : std::views::zip(lcioRange, edm4hepRange)) {
     if (!compareRelation(lcioElem, edm4hepElem, objectMap, msg)) {
       return false;
     }
@@ -229,13 +229,11 @@ template <typename LCIOT, typename EDM4hepCollT>
 inline bool compareCollection(const lcio::LCCollection* lcioCollection, const EDM4hepCollT& edm4hepCollection,
                               const ObjectMappings& objectMaps) {
   UTIL::LCIterator<LCIOT> lcioIt(lcioCollection);
-  int counter = 0;
-  for (const auto edm4hepElem : edm4hepCollection) {
+  for (const auto [counter, edm4hepElem] : std::views::enumerate(edm4hepCollection)) {
     if (!compare(lcioIt.next(), edm4hepElem, objectMaps)) {
-      std::cerr << "in Element " << counter << std::endl;
+      std::println(std::cerr, "in Element {}", counter);
       return false;
     }
-    counter++;
   }
 
   return true;

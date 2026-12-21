@@ -14,6 +14,7 @@
 #include <edm4hep/TrackState.h>
 #include <iostream>
 #include <podio/RelationRange.h>
+#include <ranges>
 
 #define REQUIRE_SAME(expected, actual, msg)                                                                            \
   {                                                                                                                    \
@@ -27,8 +28,7 @@
 bool compare(const edm4hep::CalorimeterHitCollection& origColl,
              const edm4hep::CalorimeterHitCollection& roundtripColl) {
   REQUIRE_SAME(origColl.size(), roundtripColl.size(), "collection sizes");
-  for (size_t i = 0; i < origColl.size(); ++i) {
-    const auto origHit = origColl[i];
+  for (const auto [i, origHit] : std::views::enumerate(origColl)) {
     const auto hit = roundtripColl[i];
 
     REQUIRE_SAME(origHit.getCellID(), hit.getCellID(), "cellID in hit " << i);
@@ -44,9 +44,8 @@ bool compare(const edm4hep::CalorimeterHitCollection& origColl,
 bool compare(const edm4hep::MCParticleCollection& origColl, const edm4hep::MCParticleCollection& roundtripColl) {
   REQUIRE_SAME(origColl.size(), roundtripColl.size(), "collection sizes");
 
-  for (size_t i = 0; i < origColl.size(); ++i) {
-    auto origPart = origColl[i];
-    auto part = roundtripColl[i];
+  for (const auto [i, origPart] : std::views::enumerate(origColl)) {
+    const auto part = roundtripColl[i];
 
     REQUIRE_SAME(origPart.getPDG(), part.getPDG(), "pdg in particle " << i);
     REQUIRE_SAME(origPart.getGeneratorStatus(), part.getGeneratorStatus(), "generatorStatus in particle " << i);
@@ -93,9 +92,8 @@ bool compare(const edm4hep::MCParticleCollection& origColl, const edm4hep::MCPar
 bool compare(const edm4hep::SimCalorimeterHitCollection& origColl,
              const edm4hep::SimCalorimeterHitCollection& roundtripColl) {
   REQUIRE_SAME(origColl.size(), roundtripColl.size(), "collection sizes");
-  for (size_t i = 0; i < origColl.size(); ++i) {
-    auto origHit = origColl[i];
-    auto hit = roundtripColl[i];
+  for (const auto [i, origHit] : std::views::enumerate(origColl)) {
+    const auto hit = roundtripColl[i];
 
     REQUIRE_SAME(origHit.getCellID(), hit.getCellID(), "cellID in hit " << i);
     REQUIRE_SAME(origHit.getEnergy(), hit.getEnergy(), "energy in hit " << i);
@@ -125,9 +123,8 @@ bool compare(const edm4hep::SimCalorimeterHitCollection& origColl,
 }
 
 bool compare(const edm4hep::SimTrackerHitCollection& origColl, const edm4hep::SimTrackerHitCollection& roundtripColl) {
-  for (size_t i = 0; i < origColl.size(); ++i) {
-    auto origHit = origColl[i];
-    auto hit = roundtripColl[i];
+  for (const auto [i, origHit] : std::views::enumerate(origColl)) {
+    const auto hit = roundtripColl[i];
 
     REQUIRE_SAME(origHit.getCellID(), hit.getCellID(), "cellID in hit " << i);
     REQUIRE_SAME(origHit.getEDep(), hit.getEDep(), "energy in hit " << i);
@@ -166,9 +163,8 @@ bool compare(const edm4hep::TrackState& orig, const edm4hep::TrackState& roundtr
 bool compare(const edm4hep::TrackCollection& origColl, const edm4hep::TrackCollection& roundtripColl) {
   REQUIRE_SAME(origColl.size(), roundtripColl.size(), "collection sizes");
 
-  for (size_t i = 0; i < origColl.size(); ++i) {
-    auto origTrack = origColl[i];
-    auto track = roundtripColl[i];
+  for (const auto [i, origTrack] : std::views::enumerate(origColl)) {
+    const auto track = roundtripColl[i];
 
     REQUIRE_SAME(origTrack.getChi2(), track.getChi2(), "chi2 in track " << i);
     REQUIRE_SAME(origTrack.getNdf(), track.getNdf(), "chi2 in track " << i);
@@ -206,7 +202,7 @@ bool compare(const edm4hep::TrackCollection& origColl, const edm4hep::TrackColle
     REQUIRE_SAME(origStates.size(), states.size(), "number of track states in track " << i);
     for (size_t iS = 0; iS < origStates.size(); ++iS) {
       if (!compare(origStates[iS], states[iS])) {
-        std::cerr << "in track state " << iS << " in track " << i << std::endl;
+        std::println(std::cerr, "in track state {} in track {}", iS, i);
         return false;
       }
     }
@@ -223,9 +219,8 @@ bool compare(const edm4hep::TrackCollection& origColl, const edm4hep::TrackColle
 
 bool compare(const edm4hep::TrackerHit3DCollection& origColl, const edm4hep::TrackerHit3DCollection& roundtripColl) {
   REQUIRE_SAME(origColl.size(), roundtripColl.size(), "collection sizes");
-  for (size_t i = 0; i < origColl.size(); ++i) {
-    auto origHit = origColl[i];
-    auto hit = roundtripColl[i];
+  for (const auto [i, origHit] : std::views::enumerate(origColl)) {
+    const auto hit = roundtripColl[i];
 
     REQUIRE_SAME(origHit.getCellID(), hit.getCellID(), "cellID in hit " << i);
     REQUIRE_SAME(origHit.getType(), hit.getType(), "type in hit " << i);
@@ -243,9 +238,8 @@ bool compare(const edm4hep::TrackerHit3DCollection& origColl, const edm4hep::Tra
 bool compare(const edm4hep::TrackerHitPlaneCollection& origColl,
              const edm4hep::TrackerHitPlaneCollection& roundtripColl) {
   REQUIRE_SAME(origColl.size(), roundtripColl.size(), "collection sizes");
-  for (size_t i = 0; i < origColl.size(); ++i) {
-    auto origHit = origColl[i];
-    auto hit = roundtripColl[i];
+  for (const auto [i, origHit] : std::views::enumerate(origColl)) {
+    const auto hit = roundtripColl[i];
 
     REQUIRE_SAME(origHit.getCellID(), hit.getCellID(), "cellID in hit " << i);
     REQUIRE_SAME(origHit.getType(), hit.getType(), "type in hit " << i);
@@ -266,9 +260,8 @@ bool compare(const edm4hep::TrackerHitPlaneCollection& origColl,
 
 bool compare(const edm4hep::ClusterCollection& origColl, const edm4hep::ClusterCollection& roundtripColl) {
   REQUIRE_SAME(origColl.size(), roundtripColl.size(), "collection sizes");
-  for (size_t i = 0; i < origColl.size(); ++i) {
-    auto origCluster = origColl[i];
-    auto cluster = roundtripColl[i];
+  for (const auto [i, origCluster] : std::views::enumerate(origColl)) {
+    const auto cluster = roundtripColl[i];
 
     const auto origRelClusters = origCluster.getClusters();
     const auto relClusters = cluster.getClusters();
@@ -299,9 +292,8 @@ bool compare(const edm4hep::ClusterCollection& origColl, const edm4hep::ClusterC
 bool compare(const edm4hep::ReconstructedParticleCollection& origColl,
              const edm4hep::ReconstructedParticleCollection& roundtripColl) {
   REQUIRE_SAME(origColl.size(), roundtripColl.size(), "collection sizes");
-  for (size_t i = 0; i < origColl.size(); ++i) {
-    auto origReco = origColl[i];
-    auto reco = roundtripColl[i];
+  for (const auto [i, origReco] : std::views::enumerate(origColl)) {
+    const auto reco = roundtripColl[i];
 
     REQUIRE_SAME(origReco.getCharge(), reco.getCharge(), "charge in reco particle " << i);
     REQUIRE_SAME(origReco.getMomentum(), reco.getMomentum(), "momentum in reco particle " << i);
@@ -349,8 +341,7 @@ bool compare(const edm4hep::ReconstructedParticleCollection& origColl,
 
 bool compare(const edm4hep::ParticleIDCollection& origColl, const edm4hep::ParticleIDCollection& roundtripColl) {
   REQUIRE_SAME(origColl.size(), roundtripColl.size(), "collection sizes");
-  for (size_t i = 0; i < origColl.size(); ++i) {
-    const auto origPid = origColl[i];
+  for (const auto [i, origPid] : std::views::enumerate(origColl)) {
     const auto pid = roundtripColl[i];
 
     // This might not be preserved in roundtripping
@@ -373,8 +364,7 @@ bool compare(const edm4hep::ParticleIDCollection& origColl, const edm4hep::Parti
 
 bool compare(const edm4hep::VertexCollection& origColl, const edm4hep::VertexCollection& roundtripColl) {
   REQUIRE_SAME(origColl.size(), roundtripColl.size(), "collection size");
-  for (size_t i = 0; i < origColl.size(); ++i) {
-    const auto origVtx = origColl[i];
+  for (const auto [i, origVtx] : std::views::enumerate(origColl)) {
     const auto vtx = roundtripColl[i];
 
     REQUIRE_SAME(origVtx.getNdf(), vtx.getNdf(), "ndf in vertex " << i);
@@ -394,8 +384,7 @@ bool compare(const edm4hep::VertexCollection& origColl, const edm4hep::VertexCol
 bool compare(const edm4hep::VertexRecoParticleLinkCollection& origColl,
              const edm4hep::VertexRecoParticleLinkCollection& roundtripColl) {
   REQUIRE_SAME(origColl.size(), roundtripColl.size(), "collection sizes");
-  for (size_t i = 0; i < origColl.size(); ++i) {
-    const auto origLink = origColl[i];
+  for (const auto [i, origLink] : std::views::enumerate(origColl)) {
     const auto link = roundtripColl[i];
 
     REQUIRE_SAME(origLink.getWeight(), link.getWeight(), "weight in link " << i);
@@ -408,8 +397,7 @@ bool compare(const edm4hep::VertexRecoParticleLinkCollection& origColl,
 
 bool compare(const edm4hep::RecDqdxCollection& origColl, const edm4hep::RecDqdxCollection& roundtripColl) {
   REQUIRE_SAME(origColl.size(), roundtripColl.size(), "collection sizes");
-  for (size_t i = 0; i < origColl.size(); ++i) {
-    const auto origDqdx = origColl[i];
+  for (const auto [i, origDqdx] : std::views::enumerate(origColl)) {
     const auto dQdx = roundtripColl[i];
 
     const auto origQuant = origDqdx.getDQdx();

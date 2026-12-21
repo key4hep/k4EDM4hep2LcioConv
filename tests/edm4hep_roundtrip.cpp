@@ -10,7 +10,7 @@
 
 #define ASSERT_SAME_OR_ABORT(type, name)                                                                               \
   if (!compare(origEvent.get<type>(name), roundtripEvent.get<type>(name))) {                                           \
-    std::cerr << "Comparison failure in " << name << std::endl;                                                        \
+    std::println(std::cerr, "Comparison failure in {}", name);                                                         \
     return 1;                                                                                                          \
   }
 
