@@ -6,6 +6,8 @@
 
 #include "Exceptions.h"
 
+#include <iostream>
+
 int main() {
   const auto& [edmEvent, metadata] = createExampleEvent();
   const auto lcioEvent = EDM4hep2LCIOConv::convertEvent(edmEvent, metadata);
@@ -25,12 +27,12 @@ int main() {
     try {
       const auto* lcColl = lcioEvent->getCollection(name);
       if ((unsigned)lcColl->getNumberOfElements() != edmColl->size()) {
-        std::cerr << "Collection " << name << " has different sizes. EDM4hep: " << edmColl->size()
-                  << ", LCIO: " << lcColl->getNumberOfElements() << std::endl;
+        std::println(std::cerr, "Collection {} has different sizes. EDM4hep: {}, LCIO: {}", name, edmColl->size(),
+                     lcColl->getNumberOfElements());
         return 1;
       }
     } catch (EVENT::DataNotAvailableException& ex) {
-      std::cerr << "Collection " << name << " is not available in LCEvent" << std::endl;
+      std::println(std::cerr, "Collection {} is not available in LCEvent", name);
       return 1;
     }
   }

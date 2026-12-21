@@ -7,6 +7,8 @@
 #include "UTIL/PIDHandler.h"
 
 #include <algorithm>
+#include <functional>
+#include <iostream>
 #include <limits>
 
 namespace EDM4hep2LCIOConv {
@@ -25,14 +27,13 @@ void convertEventHeader(const edm4hep::EventHeaderCollection* const header_coll,
 
 // Check if a collection is already in the event by its name
 bool collectionExist(const std::string& collection_name, const lcio::LCEventImpl* lcio_event) {
-  const auto* coll = lcio_event->getCollectionNames();
-  return std::find(coll->begin(), coll->end(), collection_name) != coll->end();
+  return std::ranges::contains(*lcio_event->getCollectionNames(), collection_name);
 }
 
 void sortParticleIDs(std::vector<ParticleIDConvData>& pidCollections) {
-  std::sort(pidCollections.begin(), pidCollections.end(), [](const auto& pid1, const auto& pid2) {
-    static const auto defaultPidMeta = edm4hep::utils::ParticleIDMeta{"", std::numeric_limits<int>::max(), {}};
-    return pid1.metadata.value_or(defaultPidMeta).algoType() < pid2.metadata.value_or(defaultPidMeta).algoType();
+  std::ranges::sort(pidCollections, std::less{}, [](const auto& pid) {
+    return pid.metadata.transform([](const auto& meta) { return meta.algoType(); })
+        .value_or(std::numeric_limits<int32_t>::max());
   });
 }
 
@@ -135,16 +136,14 @@ std::unique_ptr<lcio::LCEventImpl> convertEvent(const podio::Frame& edmEvent, co
     } else if (dynamic_cast<const edm4hep::CaloHitContributionCollection*>(edmCollection)) {
       // "converted" during relation resolving later
       continue;
-    } else if (edmCollection->getTypeName().find("Link") != std::string_view::npos) {
+    } else if (edmCollection->getTypeName().contains("Link")) {
       linkCollections.emplace_back(name, edmCollection);
     } else {
-      std::cerr << "Error trying to convert requested " << edmCollection->getValueTypeName() << " with name " << name
-                << "\n"
-                << "List of supported types: "
-                << "Track, TrackerHit, TrackerHitPlane, SimTrackerHit, "
-                << "Cluster, CalorimeterHit, RawCalorimeterHit, "
-                << "SimCalorimeterHit, Vertex, ReconstructedParticle, "
-                << "MCParticle." << std::endl;
+      std::println(std::cerr,
+                   "Error trying to convert requested {} with name {}\n"
+                   "List of supported types: Track, TrackerHit, TrackerHitPlane, SimTrackerHit, Cluster, "
+                   "CalorimeterHit, RawCalorimeterHit, SimCalorimeterHit, Vertex, ReconstructedParticle, MCParticle.",
+                   edmCollection->getValueTypeName(), name);
     }
   }
 

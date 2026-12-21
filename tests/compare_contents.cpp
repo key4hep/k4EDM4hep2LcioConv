@@ -8,13 +8,14 @@
 #include <IOIMPL/LCFactory.h>
 
 #include <iostream>
+#include <print>
 #include <string_view>
 
 constexpr auto usageMsg = R"(usage: compare-contents lciofile edm4hepfile)";
 
 int main(int argc, char* argv[]) {
   if (argc != 3) {
-    std::cerr << usageMsg << std::endl;
+    std::println(std::cerr, "{}", usageMsg);
     return 1;
   }
 
@@ -26,10 +27,10 @@ int main(int argc, char* argv[]) {
 
   // loop going over every name of the lcio collection and checking if a
   // collection with the same name exists in the edm file.
-  std::cout << "number of Events " << edmreader.getEntries("events") << std::endl;
+  std::println("number of Events {}", edmreader.getEntries("events"));
   for (size_t n = 0; n < edmreader.getEntries("events"); ++n) {
     if (n % 10 == 0) {
-      std::cout << "Event number: " << n << std::endl;
+      std::println("Event number: {}", n);
     }
 
     auto lcEvent = lcreader->readNextEvent();
@@ -54,13 +55,13 @@ int main(int argc, char* argv[]) {
       }
       const auto coll = edmEvent.get(name);
       if (!coll) {
-        std::cerr << "Collection " << name << " not present in edm4hep file" << std::endl;
+        std::println(std::cerr, "Collection {} not present in edm4hep file", name);
         return 1;
       }
 
       if (edmEvent.get(name)->size() != (unsigned)lcioColl->getNumberOfElements()) {
-        std::cerr << "Collection " << name << " has different sizes. LCIO: " << lcioColl->getNumberOfElements()
-                  << ", EDM4hep: " << coll->size() << std::endl;
+        std::println(std::cerr, "Collection {} has different sizes. LCIO: {}, EDM4hep: {}", name,
+                     lcioColl->getNumberOfElements(), coll->size());
         return 1;
       }
     }

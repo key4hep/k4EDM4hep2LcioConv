@@ -6,6 +6,8 @@
 #include <edm4hep/ParticleIDCollection.h>
 #include <edm4hep/RecDqdxCollection.h>
 
+#include <iostream>
+
 namespace LCIO2EDM4hepConv {
 template <typename LCIOType>
 void convertObjectParameters(LCIOType* lcioobj, podio::Frame& event) {
@@ -75,9 +77,9 @@ auto handleSubsetColl(EVENT::LCCollection* lcioColl, const ObjectMapT& elemMap) 
     if (auto edm4hepElem = k4EDM4hep2LcioConv::detail::mapLookupTo(lcioElem, elemMap)) {
       edm4hepColl->push_back(edm4hepElem.value());
     } else {
-      std::cerr << "Cannot find corresponding EDM4hep object for an LCIO "
-                   "object in a subset collection of type "
-                << Edm4hepT::collection_type::valueTypeName << std::endl;
+      std::println(std::cerr,
+                   "Cannot find corresponding EDM4hep object for an LCIO object in a subset collection of type {}",
+                   Edm4hepT::collection_type::valueTypeName);
     }
   }
 
@@ -176,9 +178,9 @@ std::vector<CollNamePair> convertReconstructedParticles(const std::string& name,
       if (auto pidIt = particleIDs.find(pid.getAlgorithmType()); pidIt != particleIDs.end()) {
         pidIt->second->push_back(pid);
       } else {
-        std::cerr << "ERROR: Found a PID object with an algorithm ID that is "
-                     "not known to the PIDHandler (id = "
-                  << pid.getAlgorithmType() << ")" << std::endl;
+        std::println(std::cerr,
+                     "ERROR: Found a PID object with an algorithm ID that is not known to the PIDHandler (id = {})",
+                     pid.getAlgorithmType());
       }
     }
 
@@ -563,7 +565,7 @@ std::vector<CollNamePair> convertCollection(const std::string& name, EVENT::LCCo
   } else if (type == "LCFloatVec") {
     return convertLCVec<EVENT::LCFloatVec>(name, LCCollection);
   } else if (type != "LCRelation") {
-    std::cerr << type << " is a collection type for which no known conversion exists." << std::endl;
+    std::println(std::cerr, "{} is a collection type for which no known conversion exists.", type);
   }
   return retColls;
 }
@@ -587,9 +589,8 @@ createCaloHitContributions(HitMapT& SimCaloHitMap, const MCParticleMapT& mcparti
         if (const auto edm4hepParticle = k4EDM4hep2LcioConv::detail::mapLookupTo(lcioParticle, mcparticlesMap)) {
           edm_contr.setParticle(edm4hepParticle.value());
         } else {
-          std::cerr << "Cannot find corresponding EDM4hep MCParticle for a "
-                       "LCIO MCParticle, "
-                    << "while trying to build CaloHitContributions " << std::endl;
+          std::println(std::cerr, "Cannot find corresponding EDM4hep MCParticle for a LCIO MCParticle, while trying "
+                                  "to build CaloHitContributions ");
         }
       }
     }
@@ -610,10 +611,8 @@ void resolveRelationsMCParticles(MCParticleMapT& mcparticlesMap, const MCParticl
       if (const auto edmD = k4EDM4hep2LcioConv::detail::mapLookupTo(d, lookupMap)) {
         edm.addToDaughters(edmD.value());
       } else {
-        std::cerr << "Cannot find corresponding EDM4hep MCParticle for an LCIO "
-                     "MCParticle, "
-                     "while trying to resolve the daughters of MCParticles"
-                  << std::endl;
+        std::println(std::cerr, "Cannot find corresponding EDM4hep MCParticle for an LCIO MCParticle, while trying "
+                                "to resolve the daughters of MCParticles");
       }
     }
     for (auto p : parents) {
@@ -623,10 +622,8 @@ void resolveRelationsMCParticles(MCParticleMapT& mcparticlesMap, const MCParticl
       if (const auto edmP = k4EDM4hep2LcioConv::detail::mapLookupTo(p, lookupMap)) {
         edm.addToParents(edmP.value());
       } else {
-        std::cerr << "Cannot find corresponding EDM4hep MCParticle for the LCIO "
-                     "MCParticle, "
-                     "while trying to resolve the parents of MCParticles Collections"
-                  << std::endl;
+        std::println(std::cerr, "Cannot find corresponding EDM4hep MCParticle for the LCIO MCParticle, while trying "
+                                "to resolve the parents of MCParticles Collections");
       }
     }
   }
@@ -642,10 +639,8 @@ void resolveRelationsSimTrackerHits(HitMapT& SimTrHitMap, const MCParticleMapT& 
     if (const auto edmP = k4EDM4hep2LcioConv::detail::mapLookupTo(mcps, mcparticlesMap)) {
       edm.setParticle(edmP.value());
     } else {
-      std::cerr << "Cannot find corresponding EDM4hep MCParticle for the LCIO "
-                   "MCParticle, "
-                   "while trying to resolve the SimTrackHit Relations"
-                << std::endl;
+      std::println(std::cerr, "Cannot find corresponding EDM4hep MCParticle for the LCIO MCParticle, while trying to "
+                              "resolve the SimTrackHit Relations");
     }
   }
 }
@@ -662,9 +657,8 @@ void resolveRelationsRecoParticles(RecoParticleMapT& recoparticlesMap, const Rec
       if (const auto edmC = k4EDM4hep2LcioConv::detail::mapLookupTo(c, clusterMap)) {
         edm.addToClusters(edmC.value());
       } else {
-        std::cerr << "Cannot find corresponding EDM4hep Cluster for a LCIO Cluster, "
-                     "while trying to resolve the ReconstructedParticle Relations"
-                  << std::endl;
+        std::println(std::cerr, "Cannot find corresponding EDM4hep Cluster for a LCIO Cluster, while trying to "
+                                "resolve the ReconstructedParticle Relations");
       }
     }
 
@@ -676,9 +670,8 @@ void resolveRelationsRecoParticles(RecoParticleMapT& recoparticlesMap, const Rec
       if (const auto edmT = k4EDM4hep2LcioConv::detail::mapLookupTo(t, tracksMap)) {
         edm.addToTracks(edmT.value());
       } else {
-        std::cerr << "Cannot find corresponding EDM4hep Tracks for a LCIO Tracks, "
-                     "while trying to resolve the ReconstructedParticle Relations"
-                  << std::endl;
+        std::println(std::cerr, "Cannot find corresponding EDM4hep Tracks for a LCIO Tracks, while trying to resolve "
+                                "the ReconstructedParticle Relations");
       }
     }
 
@@ -690,11 +683,8 @@ void resolveRelationsRecoParticles(RecoParticleMapT& recoparticlesMap, const Rec
       if (const auto edmReco = k4EDM4hep2LcioConv::detail::mapLookupTo(p, recoLookupMap)) {
         edm.addToParticles(edmReco.value());
       } else {
-        std::cerr << "Cannot find corresponding EDM4hep RecoParticle for a "
-                     "LCIO RecoParticle, "
-                     "while trying to resolve the ReconstructedParticles "
-                     "parents Relations"
-                  << std::endl;
+        std::println(std::cerr, "Cannot find corresponding EDM4hep RecoParticle for a LCIO RecoParticle, while "
+                                "trying to resolve the ReconstructedParticles parents Relations");
       }
     }
   }
@@ -714,7 +704,7 @@ void resolveRelationsClusters(ClusterMapT& clustersMap, const CaloHitMapT& caloH
       if (const auto edmC = k4EDM4hep2LcioConv::detail::mapLookupTo(c, clustersMap)) {
         edm.addToClusters(edmC.value());
       } else {
-        std::cerr << "Couldn't find cluster to add to Relations in edm" << std::endl;
+        std::println(std::cerr, "Couldn't find cluster to add to Relations in edm");
       }
     }
     for (auto cal : calohits) {
@@ -724,7 +714,7 @@ void resolveRelationsClusters(ClusterMapT& clustersMap, const CaloHitMapT& caloH
       if (const auto edmCaloHit = k4EDM4hep2LcioConv::detail::mapLookupTo(cal, caloHitMap)) {
         edm.addToHits(edmCaloHit.value());
       } else {
-        std::cerr << "Couldn't find CaloHit to add to Relations for Clusters in edm" << std::endl;
+        std::println(std::cerr, "Couldn't find CaloHit to add to Relations for Clusters in edm");
       }
     }
     for (auto s : shape) {
@@ -748,8 +738,7 @@ void resolveRelationsTracks(TrackMapT& tracksMap, const TrackHitMapT& trackerHit
       if (const auto track = k4EDM4hep2LcioConv::detail::mapLookupTo(t, tracksMap)) {
         edm.addToTracks(track.value());
       } else {
-        // std::cerr << "Couldn't find tracks to add to Tracks Relations in edm"
-        // << std::endl;
+        // std::println(std::cerr, "Couldn't find tracks to add to Tracks Relations in edm");
       }
     }
     const auto trackerHits = lcio->getTrackerHits();
@@ -771,9 +760,8 @@ void resolveRelationsTracks(TrackMapT& tracksMap, const TrackHitMapT& trackerHit
       }
 
       if (!found) {
-        std::cerr << "Couldn't find a edm4hep TrackerHit for an LCIO "
-                     "TrackerHit when resolving "
-                  << "relations for a Track" << std::endl;
+        std::println(std::cerr, "Couldn't find a edm4hep TrackerHit for an LCIO TrackerHit when resolving relations "
+                                "for a Track");
       }
     }
   }
@@ -790,7 +778,7 @@ void resolveRelationsVertices(VertexMapT& vertexMap, URecoParticleMapT& updateRP
     if (auto edmReco = k4EDM4hep2LcioConv::detail::mapLookupTo(recoparticle, updateRPMap)) {
       edmReco->setDecayVertex(edmVtx);
     } else {
-      std::cerr << "Could not find a reco particle to attach a Vertex to" << std::endl;
+      std::println(std::cerr, "Could not find a reco particle to attach a Vertex to");
     }
 
     // Attach the decay particles
@@ -798,7 +786,7 @@ void resolveRelationsVertices(VertexMapT& vertexMap, URecoParticleMapT& updateRP
       if (const auto& edm_p = k4EDM4hep2LcioConv::detail::mapLookupTo(p, lookupRPMap)) {
         edmVtx.addToParticles(edm_p.value());
       } else {
-        std::cerr << "Could not find a (decay) particle to add to a Vertex" << std::endl;
+        std::println(std::cerr, "Could not find a (decay) particle to add to a Vertex");
       }
     }
   }
@@ -818,11 +806,12 @@ void finalizeVertexRecoParticleLinks(edm4hep::VertexRecoParticleLinkCollection& 
         if (const auto startVtx = k4EDM4hep2LcioConv::detail::mapLookupTo(lcioStartVtx, vertexMap)) {
           link.setFrom(startVtx.value());
         } else {
-          std::cerr << "Could not find start vertex while finalizing the RecoParticle - Vertex links" << std::endl;
+          std::println(std::cerr, "Could not find start vertex while finalizing the RecoParticle - Vertex links");
         }
       } else {
-        std::cerr << "Could not find a corresponding LCIO reco particle for finalizing the RecoParticle - Vertex links"
-                  << std::endl;
+        std::println(
+            std::cerr,
+            "Could not find a corresponding LCIO reco particle for finalizing the RecoParticle - Vertex links");
       }
     } else {
       // This is the link that points from the vertex to the linkiated particle
@@ -831,12 +820,12 @@ void finalizeVertexRecoParticleLinks(edm4hep::VertexRecoParticleLinkCollection& 
         if (const auto linkParticle = k4EDM4hep2LcioConv::detail::mapLookupTo(lcioLinkParticle, recoParticleMap)) {
           link.setTo(linkParticle.value());
         } else {
-          std::cerr << "Could not find an linkiated particle while finalizing the RecoParticle - Vertex links"
-                    << std::endl;
+          std::println(std::cerr,
+                       "Could not find an linkiated particle while finalizing the RecoParticle - Vertex links");
         }
       } else {
-        std::cerr << "Could not find a corresponding LCIO vertex for finalizing the RecoParticle - Vertex links"
-                  << std::endl;
+        std::println(std::cerr,
+                     "Could not find a corresponding LCIO vertex for finalizing the RecoParticle - Vertex links");
       }
     }
   }
@@ -953,8 +942,10 @@ std::vector<CollNamePair> createLinks(const ObjectMappingT& typeMapping,
     const auto& fromType = params.getStringVal("FromType");
     const auto& toType = params.getStringVal("ToType");
     if (fromType.empty() || toType.empty()) {
-      std::cerr << "LCRelation collection " << name << " has missing FromType or ToType parameters. "
-                << "Cannot convert it without this information." << std::endl;
+      std::println(std::cerr,
+                   "LCRelation collection {} has missing FromType or ToType parameters. Cannot convert it without "
+                   "this information.",
+                   name);
       continue;
     }
 
@@ -1015,8 +1006,8 @@ std::vector<CollNamePair> createLinks(const ObjectMappingT& typeMapping,
           relations, typeMapping.mcParticles, typeMapping.caloHits);
       linksCollVec.emplace_back(name, std::move(assoc));
     } else {
-      std::cout << "Relation from: " << fromType << " to: " << toType << " (" << name
-                << ") is not beeing handled during creation of associations" << std::endl;
+      std::println(std::cout, "Relation from: {} to: {} ({}) is not beeing handled during creation of associations",
+                   fromType, toType, name);
     }
   }
 

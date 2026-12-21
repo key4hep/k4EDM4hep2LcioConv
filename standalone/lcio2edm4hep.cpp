@@ -9,12 +9,16 @@
 
 #include "podio/Writer.h"
 
+#include <algorithm>
 #include <array>
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
 #include <iterator>
 #include <optional>
+#include <print>
+#include <ranges>
+#include <sstream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -36,7 +40,7 @@ std::optional<NamesType> fromConfigLine(std::string line) {
   // This only looks for the first two words in the line and ignores
   // everything that comes after that.
   if (!(sline >> name >> info.typeName)) {
-    std::cerr << "need a name (mapping) and a type per line" << std::endl;
+    std::println(std::cerr, "need a name (mapping) and a type per line");
     return std::nullopt;
   }
 
@@ -56,7 +60,7 @@ std::vector<NamesType> getNamesAndTypes(const std::string& collTypeFile) {
   std::vector<NamesType> names_types;
 
   if (!input_file.is_open()) {
-    std::cerr << "Failed to open file containing the names and types of the LCIO Collections." << std::endl;
+    std::println(std::cerr, "Failed to open file containing the names and types of the LCIO Collections.");
   }
   std::string line;
   while (std::getline(input_file, line)) {
@@ -113,15 +117,14 @@ struct ParsedArgs {
 };
 
 void printUsageAndExit() {
-  std::cerr << usageMsg << std::endl;
+  std::println(std::cerr, "{}", usageMsg);
   std::exit(1);
 }
 
 ParsedArgs parseArgs(std::vector<std::string> argv) {
   // find help
-  if (std::find_if(argv.begin(), argv.end(), [](const auto& elem) { return elem == "-h" || elem == "--help"; }) !=
-      argv.end()) {
-    std::cerr << usageMsg << '\n' << helpMsg << std::endl;
+  if (std::ranges::contains(argv, "-h") || std::ranges::contains(argv, "--help")) {
+    std::println(std::cerr, "{}\n{}", usageMsg, helpMsg);
     std::exit(0);
   }
 
@@ -142,7 +145,7 @@ ParsedArgs parseArgs(std::vector<std::string> argv) {
     try {
       args.nEvents = std::stoi(value);
     } catch (std::invalid_argument& err) {
-      std::cerr << "Cannot parse " << value << " as an integer" << std::endl;
+      std::println(std::cerr, "Cannot parse {} as an integer", value);
       printUsageAndExit();
     }
     argv.erase(nEventIt, nEventIt + 2);
@@ -201,37 +204,29 @@ int main(int argc, char* argv[]) {
   if (patching) {
     namesTypes = getNamesAndTypes(args.patchFile);
     if (namesTypes.empty()) {
-      std::cerr << "The provided list of collection names and types does not satisfy the required format: Pair of Name "
-                   "(mapping) and Type per line separated by space"
-                << std::endl;
+      std::println(std::cerr, "The provided list of collection names and types does not satisfy the required format: "
+                              "Pair of Name (mapping) and Type per line separated by space");
       return 1;
     }
-    std::vector<std::pair<std::string, std::string>> patchNamesTypes{};
-    patchNamesTypes.reserve(namesTypes.size());
-    for (const auto& [name, _, type] : namesTypes) {
-      patchNamesTypes.emplace_back(name, type);
-    }
-    colPatcher.addPatchCollections(patchNamesTypes);
+    colPatcher.addPatchCollections(namesTypes | std::views::transform([](const auto& names) {
+                                     return std::pair{names.lcioName, names.typeName};
+                                   }) |
+                                   std::ranges::to<std::vector>());
   }
   // Construct a vector of collections to convert. If namesTypes is empty, this
   // will be empty, and convertEvent will fall back to use the collections in
   // the event
-  const auto collsToConvert = [&namesTypes]() {
-    std::vector<std::pair<std::string, std::string>> names{};
-    names.reserve(namesTypes.size());
-    for (const auto& [lcioName, edm4hepName, type] : namesTypes) {
+  const auto collsToConvert =
+      namesTypes |
       // filter out the ParticleID patching from collection names to convert
-      if (type.find('|') == std::string::npos) {
-        names.emplace_back(lcioName, edm4hepName);
-      }
-    }
-    return names;
-  }();
+      std::views::filter([](const auto& names) { return !names.typeName.contains('|'); }) |
+      std::views::transform([](const auto& names) { return std::pair{names.lcioName, names.edm4hepName}; }) |
+      std::ranges::to<std::vector>();
 
   auto lcreader = IOIMPL::LCFactory::getInstance()->createLCReader();
   lcreader->open(args.inputFile);
-  std::cout << "Number of events in file: " << lcreader->getNumberOfEvents() << '\n';
-  std::cout << "Number of runs in file: " << lcreader->getNumberOfRuns() << '\n';
+  std::println("Number of events in file: {}", lcreader->getNumberOfEvents());
+  std::println("Number of runs in file: {}", lcreader->getNumberOfRuns());
 
   auto writer = podio::makeWriter(args.outputFile, args.outputType);
 
@@ -239,7 +234,7 @@ int main(int argc, char* argv[]) {
 
   for (int j = 0; j < lcreader->getNumberOfRuns(); ++j) {
     if (j % 1 == 0) {
-      std::cout << "processing RunHeader: " << j << std::endl;
+      std::println("processing RunHeader: {}", j);
     }
     auto rhead = lcreader->readNextRunHeader();
 
@@ -291,8 +286,8 @@ int main(int argc, char* argv[]) {
 
     writer.writeFrame(edmEvent, "events");
     if (tenPercent && ((i + 1) % tenPercent == 0)) {
-      std::cout << "processed amount of events: " << (i + 1) / tenPercent * 10. << "% (event: " << i << ")"
-                << std::endl;
+      std::println(std::cout, "processed amount of events: {:.0f}% (event: {})", 100.0 * (i + 1) / nEvt, i);
+      std::cout.flush();
     }
   }
 

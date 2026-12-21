@@ -13,6 +13,11 @@
 
 #include "TMath.h"
 
+#include <algorithm>
+#include <iostream>
+#include <ranges>
+#include <vector>
+
 namespace EDM4hep2LCIOConv {
 
 template <typename TrackMapT>
@@ -34,27 +39,13 @@ std::unique_ptr<lcio::LCCollectionVec> convertTracks(const edm4hep::TrackCollect
       lcio_tr->setNdf(edm_tr.getNdf());
       lcio_tr->setRadiusOfInnermostHit(getRadiusOfStateAtFirstHit(edm_tr).value_or(-1.0));
 
-      // Loop over the hit Numbers in the track
-      lcio_tr->subdetectorHitNumbers().resize(edm_tr.subdetectorHitNumbers_size());
-      for (auto i = 0u; i < edm_tr.subdetectorHitNumbers_size(); ++i) {
-        lcio_tr->subdetectorHitNumbers()[i] = edm_tr.getSubdetectorHitNumbers(i);
-      }
-
-      // Pad until 50 hitnumbers are resized
-      const int hit_number_limit = 50;
-      if (edm_tr.subdetectorHitNumbers_size() < hit_number_limit) {
-        lcio_tr->subdetectorHitNumbers().resize(hit_number_limit);
-        for (auto i = edm_tr.subdetectorHitNumbers_size(); i < hit_number_limit; ++i) {
-          lcio_tr->subdetectorHitNumbers()[i] = 0;
-        }
-      }
+      auto& hitNumbers = lcio_tr->subdetectorHitNumbers();
+      hitNumbers = edm_tr.getSubdetectorHitNumbers() | std::ranges::to<EVENT::IntVec>();
+      // Pad with zeros until there are at least 50 hit numbers
+      hitNumbers.resize(std::max(hitNumbers.size(), 50uz));
 
       lcio_tr->setNholes(edm_tr.getNholes());
-      const auto edmHoleNumbers = edm_tr.getSubdetectorHoleNumbers();
-      lcio_tr->subdetectorHoleNumbers().resize(edmHoleNumbers.size());
-      for (auto i = 0u; i < edmHoleNumbers.size(); ++i) {
-        lcio_tr->subdetectorHoleNumbers()[i] = edmHoleNumbers[i];
-      }
+      lcio_tr->subdetectorHoleNumbers() = edm_tr.getSubdetectorHoleNumbers() | std::ranges::to<EVENT::IntVec>();
 
       // Loop over the track states in the track
       const auto edm_track_states = edm_tr.getTrackStates();
@@ -327,12 +318,8 @@ std::unique_ptr<lcio::LCCollectionVec> convertTPCHits(const edm4hep::RawTimeSeri
       lcio_tpchit->setCharge(edm_tpchit.getCharge());
       lcio_tpchit->setQuality(edm_tpchit.getQuality());
 
-      std::vector<int> rawdata;
-      for (auto i = 0u; i < edm_tpchit.adcCounts_size(); ++i) {
-        rawdata.push_back(edm_tpchit.getAdcCounts(i));
-      }
-
-      lcio_tpchit->setRawData(rawdata.data(), edm_tpchit.adcCounts_size());
+      auto rawdata = edm_tpchit.getAdcCounts() | std::ranges::to<std::vector<int>>();
+      lcio_tpchit->setRawData(rawdata.data(), rawdata.size());
 
       // Save TPC Hits LCIO and EDM4hep collections
       k4EDM4hep2LcioConv::detail::mapInsert(lcio_tpchit, edm_tpchit, tpcHitMap);
@@ -373,16 +360,8 @@ std::unique_ptr<lcio::LCCollectionVec> convertClusters(const edm4hep::ClusterCol
                                                   edm_cluster.getPosition().z};
       lcio_cluster->setDirectionError(edm_cluster_dir_err.data());
 
-      EVENT::FloatVec shape_vec{};
-      for (auto& param : edm_cluster.getShapeParameters()) {
-        shape_vec.push_back(param);
-      }
-      lcio_cluster->setShape(shape_vec);
-
-      auto& subdetEnergies = lcio_cluster->subdetectorEnergies();
-      for (const auto edmEnergy : edm_cluster.getSubdetectorEnergies()) {
-        subdetEnergies.push_back(edmEnergy);
-      }
+      lcio_cluster->setShape(edm_cluster.getShapeParameters() | std::ranges::to<EVENT::FloatVec>());
+      lcio_cluster->subdetectorEnergies() = edm_cluster.getSubdetectorEnergies() | std::ranges::to<EVENT::FloatVec>();
 
       // Add LCIO and EDM4hep pair collections to vec
       k4EDM4hep2LcioConv::detail::mapInsert(lcio_cluster, edm_cluster, clusterMap);
@@ -718,7 +697,7 @@ void resolveRelationsParticleIDs(PidMapT& pidMap, const RecoParticleMapT& recoMa
     if (lcioReco) {
       lcioReco.value()->addParticleID(lcioPid);
     } else {
-      std::cerr << "Cannot find a reconstructed particle to attach a ParticleID to" << std::endl;
+      std::println(std::cerr, "Cannot find a reconstructed particle to attach a ParticleID to");
     }
   }
 }
@@ -741,7 +720,7 @@ void attachDqdxInfo(TrackMapT& trackMap, const TrackDqdxConvData& dQdxCollection
       lcioTrack.value()->setdEdx(elem.getDQdx().value);
       lcioTrack.value()->setdEdxError(elem.getDQdx().error);
     } else {
-      std::cerr << "Cannot find a track to attach dQ/dx information to for collection: " << name << std::endl;
+      std::println(std::cerr, "Cannot find a track to attach dQ/dx information to for collection: {}", name);
     }
   }
 }
@@ -801,8 +780,8 @@ createLCRelationCollections(const std::vector<std::tuple<std::string, const podi
       relationColls.emplace_back(
           name, createLCRelationCollection(*vertexRecoParticleLink, objectMaps.vertices, objectMaps.recoParticles));
     } else {
-      std::cerr << "Trying to create an LCRelation collection from a " << coll->getTypeName()
-                << " which is not supported" << std::endl;
+      std::println(std::cerr, "Trying to create an LCRelation collection from a {} which is not supported",
+                   coll->getTypeName());
     }
   }
 
@@ -855,8 +834,8 @@ std::unique_ptr<lcio::LCCollection> createLCRelationCollection(const LinkCollT& 
     if (lcioFrom) {
       lcioRel->setFrom(lcioFrom.value());
     } else {
-      std::cerr << "Cannot find an object for building an LCRelation of type " << detail::getTypeName<FromLCIOT>()
-                << std::endl;
+      std::println(std::cerr, "Cannot find an object for building an LCRelation of type {}",
+                   detail::getTypeName<FromLCIOT>());
     }
 
     const auto edm4hepTo = link.getTo();
@@ -864,8 +843,8 @@ std::unique_ptr<lcio::LCCollection> createLCRelationCollection(const LinkCollT& 
     if (lcioTo) {
       lcioRel->setTo(lcioTo.value());
     } else {
-      std::cerr << "Cannot find an objects for building an LCRelation of type " << detail::getTypeName<ToLCIOT>()
-                << std::endl;
+      std::println(std::cerr, "Cannot find an objects for building an LCRelation of type {}",
+                   detail::getTypeName<ToLCIOT>());
     }
 
     lcioColl->addElement(lcioRel);
@@ -900,9 +879,9 @@ createLCRelationCollection(const edm4hep::TrackerHitSimTrackerHitLinkCollection&
     if (lcioTH) {
       lcioRel->setFrom(lcioTH);
     } else {
-      std::cerr
-          << "Cannot find a TrackerHit (3D or Plane) for building an LCRelation from TrackerHits to SimTrackerHits"
-          << std::endl;
+      std::println(
+          std::cerr,
+          "Cannot find a TrackerHit (3D or Plane) for building an LCRelation from TrackerHits to SimTrackerHits");
     }
 
     const auto edm4hepSimTH = link.getTo();
@@ -910,8 +889,8 @@ createLCRelationCollection(const edm4hep::TrackerHitSimTrackerHitLinkCollection&
     if (lcioSimTH) {
       lcioRel->setTo(lcioSimTH.value());
     } else {
-      std::cerr << "Cannot find a SimTrackerHit for building an LCRelation from TrackerHits to SimTrackerHits"
-                << std::endl;
+      std::println(std::cerr,
+                   "Cannot find a SimTrackerHit for building an LCRelation from TrackerHits to SimTrackerHits");
     }
 
     lcioColl->addElement(lcioRel);

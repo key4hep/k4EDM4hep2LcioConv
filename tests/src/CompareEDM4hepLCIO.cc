@@ -8,6 +8,8 @@
 
 #include <cmath>
 #include <cstdint>
+#include <iostream>
+#include <ranges>
 
 #include "TMath.h"
 
@@ -183,7 +185,7 @@ bool compare(const EVENT::ReconstructedParticle* lcioElem, const edm4hep::Recons
                               "decay particles in ReconstructedParticle (decayVertex)");
     } else {
       // This doesn't seem to happen, in case it ever does at least make the test fail
-      std::cerr << "Potentially inconsistent setting of (decay) particles in ReconstructedParticle" << std::endl;
+      std::println(std::cerr, "Potentially inconsistent setting of (decay) particles in ReconstructedParticle");
       return false;
     }
   }
@@ -194,17 +196,16 @@ bool compare(const EVENT::ReconstructedParticle* lcioElem, const edm4hep::Recons
   // collections in EDM4hep. Here we make sure that all ParticleIDs have been
   // converted and mapped correctly by checking the ParticleID content and
   // making sure that it points back to the converted reco particle
-  const auto& lcioPIDs = lcioElem->getParticleIDs();
-  for (size_t i = 0; i < lcioPIDs.size(); ++i) {
-    if (auto it = objectMaps.particleIDs.find(lcioPIDs[i]); it != objectMaps.particleIDs.end()) {
-      const auto& [lcioPid, edm4hepPid] = *it;
+  for (const auto [i, lcioPid] : std::views::enumerate(lcioElem->getParticleIDs())) {
+    if (auto it = objectMaps.particleIDs.find(lcioPid); it != objectMaps.particleIDs.end()) {
+      const auto& edm4hepPid = it->second;
       if (!compare(lcioPid, edm4hepPid) || edm4hepPid.getParticle() != edm4hepElem) {
         std::cerr << "particle ID " << i << " is not mapped to the correct EDM4hep particle ID (LCIO: " << lcioPid
                   << ", EDM4hep: " << edm4hepPid << ")" << std::endl;
         return false;
       }
     } else {
-      std::cerr << "Cannot find a converted ParticleID object for particle ID " << i << std::endl;
+      std::println(std::cerr, "Cannot find a converted ParticleID object for particle ID {}", i);
       return false;
     }
   }
@@ -232,8 +233,7 @@ bool compare(const EVENT::SimCalorimeterHit* lcioElem, const edm4hep::SimCalorim
   ASSERT_COMPARE_VALS((unsigned)lcioElem->getNMCContributions(), edmContributions.size(),
                       "number of CaloHitContributions");
 
-  for (int iCont = 0; iCont < lcioElem->getNMCContributions(); ++iCont) {
-    const auto& edmContrib = edmContributions[iCont];
+  for (const auto [iCont, edmContrib] : std::views::enumerate(edmContributions)) {
     ASSERT_COMPARE_VALS(lcioElem->getEnergyCont(iCont), edmContrib.getEnergy(),
                         "energy in CaloHitContribution " + std::to_string(iCont));
     ASSERT_COMPARE_VALS(lcioElem->getStepPosition(iCont), edmContrib.getStepPosition(),
@@ -332,7 +332,7 @@ bool compare(const EVENT::Track* lcioElem, const edm4hep::Track& edm4hepElem, co
   // inside a RecDqdx object
   const auto& dQdxInfos = objectMaps.trackPidHandler.getDqdxValues(edm4hepElem);
   if (dQdxInfos.size() != 1) {
-    std::cerr << "Could not find a unique RecDqdx object for track" << std::endl;
+    std::println(std::cerr, "Could not find a unique RecDqdx object for track");
     return false;
   }
   ASSERT_COMPARE_VALS(lcioElem->getdEdx(), dQdxInfos[0].getDQdx().value, "dEdx in Track");
@@ -342,8 +342,8 @@ bool compare(const EVENT::Track* lcioElem, const edm4hep::Track& edm4hepElem, co
   double radius3D = EDM4hep2LCIOConv::getRadiusOfStateAtFirstHit(edm4hepElem, true).value_or(-1.0);
   const double radiusLCIO = lcioElem->getRadiusOfInnermostHit();
   if (std::abs(radius - radiusLCIO) > radiusLCIO / 1e6 && std::abs(radius3D - radiusLCIO) > radiusLCIO / 1e6) {
-    std::cerr << "radiusOfInnermostHit in Track (LCIO: " << radiusLCIO << "), EDM4hep: 2d: " << radius
-              << ", 3d: " << radius3D << ")" << std::endl;
+    std::println(std::cerr, "radiusOfInnermostHit in Track (LCIO: {}), EDM4hep: 2d: {}, 3d: {})", radiusLCIO, radius,
+                 radius3D);
   }
 
   ASSERT_COMPARE_RELATION(lcioElem, edm4hepElem, getTracks, objectMaps.tracks, "Tracks in Track");
@@ -351,9 +351,9 @@ bool compare(const EVENT::Track* lcioElem, const edm4hep::Track& edm4hepElem, co
   const auto& lcioTrackStates = lcioElem->getTrackStates();
   const auto& edm4hepTrackStates = edm4hepElem.getTrackStates();
   ASSERT_COMPARE_VALS(lcioTrackStates.size(), edm4hepTrackStates.size(), "number of TrackStates in Track");
-  for (size_t i = 0; i < lcioTrackStates.size(); ++i) {
-    if (!compare(lcioTrackStates[i], edm4hepTrackStates[i])) {
-      std::cerr << "TrackState " << i << " in Track" << std::endl;
+  for (const auto [i, lcioTrackState] : std::views::enumerate(lcioTrackStates)) {
+    if (!compare(lcioTrackState, edm4hepTrackStates[i])) {
+      std::println(std::cerr, "TrackState {} in Track", i);
       return false;
     }
   }
@@ -454,8 +454,8 @@ bool compare(const EVENT::Vertex* lcioElem, const edm4hep::Vertex& edm4hepElem, 
   const auto lcioParticles = lcioElem->getAssociatedParticle()->getParticles();
   const auto edmParticles = edm4hepElem.getParticles();
   ASSERT_COMPARE_VALS(lcioParticles.size(), edmParticles.size(), "number of associated / decay particles in Vertex");
-  for (size_t iV = 0; iV < lcioParticles.size(); ++iV) {
-    if (!compareRelation(lcioParticles[iV], edmParticles[iV], objectMaps.recoParticles,
+  for (const auto [iV, lcioParticle] : std::views::enumerate(lcioParticles)) {
+    if (!compareRelation(lcioParticle, edmParticles[iV], objectMaps.recoParticles,
                          "particle " + std::to_string(iV) + " in Vertex")) {
       return false;
     }
@@ -483,12 +483,12 @@ bool compare(const EVENT::LCRelation* lcioRel, const edm4hep::TrackerHitSimTrack
     const auto lcioHit = static_cast<EVENT::TrackerHitPlane*>(lcioRel->getFrom());
     anyMatch |= compareRelation(lcioHit, edm4hepHit, objectMaps.trackerHitPlanes);
   } else {
-    std::cerr << "Encountered unknown type in TrackerHitSimTrackerHitLink. Please fix the tests" << std::endl;
+    std::println(std::cerr, "Encountered unknown type in TrackerHitSimTrackerHitLink. Please fix the tests");
     return false;
   }
 
   if (!anyMatch) {
-    std::cerr << "Could not find a linked TrackerHit in a relation / link" << std::endl;
+    std::println(std::cerr, "Could not find a linked TrackerHit in a relation / link");
     return false;
   }
 
