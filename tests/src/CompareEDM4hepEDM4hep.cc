@@ -417,7 +417,7 @@ bool compare(const edm4hep::RecDqdxCollection& origColl, const edm4hep::RecDqdxC
 
     REQUIRE_SAME(origQuant.value, quant.value, "value of quantity in dQ/dx " << i);
     REQUIRE_SAME(origQuant.error, quant.error, "error of quantity in dQ/dx " << i);
-    REQUIRE_SAME(origQuant.type, quant.value, "value of quantity in dQ/dx " << i);
+    REQUIRE_SAME(origQuant.type, quant.type, "type of quantity in dQ/dx " << i);
 
     REQUIRE_SAME(origDqdx.getTrack().id(), dQdx.getTrack().id(), "related track in dQ/dx " << i);
   }
