@@ -123,6 +123,7 @@ bool compare(const edm4hep::SimCalorimeterHitCollection& origColl,
 }
 
 bool compare(const edm4hep::SimTrackerHitCollection& origColl, const edm4hep::SimTrackerHitCollection& roundtripColl) {
+  REQUIRE_SAME(origColl.size(), roundtripColl.size(), "collection sizes");
   for (const auto [i, origHit] : std::views::enumerate(origColl)) {
     const auto hit = roundtripColl[i];
 

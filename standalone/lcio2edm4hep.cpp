@@ -286,7 +286,8 @@ int main(int argc, char* argv[]) {
 
     writer.writeFrame(edmEvent, "events");
     if (tenPercent && ((i + 1) % tenPercent == 0)) {
-      std::println("processed amount of events: {}% (event: {})", (i + 1) / tenPercent * 10., i);
+      std::println(std::cout, "processed amount of events: {:.0f}% (event: {})", 100.0 * (i + 1) / nEvt, i);
+      std::cout.flush();
     }
   }
 
