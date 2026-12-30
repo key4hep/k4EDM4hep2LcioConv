@@ -13,6 +13,8 @@
 
 #include "TMath.h"
 
+#include <algorithm>
+
 namespace EDM4hep2LCIOConv {
 
 template <typename TrackMapT>
@@ -603,7 +605,11 @@ void resolveRelationsVertices(VertexMapT& vertexMap, URecoParticleMapT& updateRP
     }
     for (const auto& edm_p : decayVtx.getParticles()) {
       if (const auto lcio_p = k4EDM4hep2LcioConv::detail::mapLookupFrom(edm_p, lookupRPMap)) {
-        lcio_reco->addParticle(lcio_p.value());
+        // They may have been added already in resolveRelationsRecoParticles
+        const auto& particles = lcio_reco->getParticles();
+        if (std::find(particles.begin(), particles.end(), lcio_p.value()) == particles.end()) {
+          lcio_reco->addParticle(lcio_p.value());
+        }
       }
     }
   }
